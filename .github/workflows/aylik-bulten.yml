@@ -20,7 +20,8 @@ permissions:
 
 jobs:
   bulten:
-    runs-on: ubuntu-latest
+    # Sürüm sabit: ubuntu-latest 26.04'e geçince Playwright'ın Chromium'u kurulamadı ve Aralık bülteni gitmedi
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
@@ -42,11 +43,16 @@ jobs:
           else
             cp data/trdizin.json "$RUNNER_TEMP/v/"
           fi
-      - name: Bülteni hazırla (HTML, düz metin ve PDF)
+      - name: Bülteni hazırla (HTML ve düz metin)
         run: |
-          npm install --no-save --no-audit --no-fund playwright@1.56.1 @fontsource/inter@5.2.8
-          npx playwright install --with-deps chromium
+          npm install --no-save --no-audit --no-fund @fontsource/inter@5.2.8
           node scripts/bulten.mjs "$RUNNER_TEMP/v/trdizin.json" "$RUNNER_TEMP/bulten"
+      # PDF yalnızca ek: üretilemezse bülten yine e-postayla gider (PDF'siz)
+      - name: PDF eki
+        continue-on-error: true
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.56.1
+          npx playwright install --with-deps chromium
           node scripts/bulten_pdf.mjs "$RUNNER_TEMP/bulten"
       - uses: actions/upload-artifact@v4
         with:
